@@ -30,9 +30,9 @@
 
 | Toolset | Description |
 |---------|-------------|
-| 🚀 **Teleport Helper** | Interactive Teleport setup, VS Code/Cursor config, SSH config refresh, and node connection |
-| 🔐 **AWS Secrets Manager** | Full secret lifecycle management—list, get, set, create, delete, diff, and audit |
-| 🔏 **Sealed Secrets** | Bulk-convert `*.plain.yaml` → `*.sealed.yaml` with bundled or custom public keys |
+| **Teleport Helper** | Interactive Teleport setup, VS Code/Cursor config, SSH config refresh, and node connection |
+| **AWS Secrets Manager** | Full secret lifecycle management—list, get, set, create, delete, diff, and audit |
+| **Sealed Secrets** | Bulk-convert `*.plain.yaml` → `*.sealed.yaml` with bundled or custom public keys |
 
 > *In Norse mythology, Heimdall was the watchman of the rainbow bridge Bifröst. This Heimdall guards your platform bridge—a single gate keeping Teleport access, AWS secrets, and Kubernetes sealed secrets in one protected place.*
 
