@@ -246,14 +246,43 @@ func FetchInstances(cfg aws.Config, stateFilter string) ([]InstanceSummary, erro
 // FetchInstancesAcrossRegions lists instances for a set of regions.
 func FetchInstancesAcrossRegions(baseCfg aws.Config, regions []string, stateFilter string) (map[string][]InstanceSummary, error) {
 	results := make(map[string][]InstanceSummary)
+	errCh := make(chan error, len(regions))
+	resCh := make(chan struct {
+		region    string
+		instances []InstanceSummary
+	}, len(regions))
+
 	for _, r := range regions {
-		cfg := baseCfg
-		cfg.Region = r
-		instances, err := FetchInstances(cfg, stateFilter)
-		if err != nil {
-			return nil, fmt.Errorf("region %s: %w", r, err)
+		region := r
+		go func() {
+			cfg := baseCfg
+			cfg.Region = region
+			instances, err := FetchInstances(cfg, stateFilter)
+			if err != nil {
+				errCh <- fmt.Errorf("region %s: %w", region, err)
+				return
+			}
+			resCh <- struct {
+				region    string
+				instances []InstanceSummary
+			}{region: region, instances: instances}
+		}()
+	}
+
+	var firstErr error
+	for i := 0; i < len(regions); i++ {
+		select {
+		case e := <-errCh:
+			if firstErr == nil {
+				firstErr = e
+			}
+		case r := <-resCh:
+			results[r.region] = r.instances
 		}
-		results[r] = instances
+	}
+
+	if firstErr != nil {
+		return results, firstErr
 	}
 	return results, nil
 }
