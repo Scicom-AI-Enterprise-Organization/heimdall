@@ -7,6 +7,8 @@ import (
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
 
+	"heimdall/internal/awsconfig"
+	ec2wrap "heimdall/internal/ec2"
 	"heimdall/internal/secret"
 	"heimdall/internal/teleport"
 )
@@ -28,6 +30,8 @@ func init() {
 	rootCmd.AddCommand(newTeleportCommand())
 	rootCmd.AddCommand(newSecretCommand())
 	rootCmd.AddCommand(newSealedCommand())
+	rootCmd.AddCommand(newEC2Command())
+	rootCmd.AddCommand(newAWSConfigCommand())
 }
 
 func runInteractiveRoot(ctx context.Context) error {
@@ -39,6 +43,8 @@ func runInteractiveRoot(ctx context.Context) error {
 				"Teleport",
 				"Secret Manager",
 				"Sealed Secret",
+				"EC2",
+				"Configure AWS AIES Scicom SSO",
 				"Exit",
 			},
 		}
@@ -58,6 +64,14 @@ func runInteractiveRoot(ctx context.Context) error {
 			}
 		case "Sealed Secret":
 			if err := runSealed(ctx); err != nil {
+				fmt.Printf("Error: %v\n", err)
+			}
+		case "EC2":
+			if err := ec2wrap.RunInteractive(); err != nil {
+				fmt.Printf("Error: %v\n", err)
+			}
+		case "Configure AWS AIES Scicom SSO":
+			if err := awsconfig.RunSetup(); err != nil {
 				fmt.Printf("Error: %v\n", err)
 			}
 		case "Exit":

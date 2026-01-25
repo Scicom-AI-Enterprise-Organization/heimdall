@@ -31,3 +31,26 @@ And
 For each of the top level command available, can you make sure the cli is exist before?
 Teleport -> tsh command needs to be available
 Secrets Manager -> aws cli must be available
+
+# Phase 3 Plan
+AWS CLI wrapper, to turn on or off EC2.
+The tool will list out available EC2, and its status, On or Off
+Let user to turn on or turn off their ec2
+
+AND
+
+If the haven't configured AWS SSO, help me configure it. 
+This should be triggered if people use any top level tool that's a aws cli wrapper
+Here's my settings. Just need the start url. Role name should be based on what access they have:
+[default]
+sso_session = default
+sso_account_id = 865626945255
+sso_role_name = AdministratorAccess
+region = ap-southeast-5
+output = json
+[sso-session default]
+sso_start_url = https://aies.awsapps.com/start
+sso_region = ap-southeast-5
+sso_registration_scopes = sso:account:access
+
+Personally, I like to use this as my default profile so I don't need to provide --profile whenever I use aws cli. My this tool, please let user choose whether to use this a default profile, or use their own. Suggest a profile named "scicom" if people want to use their own, or input their own profile name.

@@ -26,13 +26,15 @@
 
 ## 📖 Overview
 
-**Heimdall** is a unified CLI that bundles three essential platform toolsets into a single, elegant command-line interface:
+**Heimdall** is a unified CLI that bundles four essential platform toolsets into a single, elegant command-line interface, plus an AWS SSO helper to get you logged in fast:
 
 | Toolset | Description |
 |---------|-------------|
 | **Teleport Helper** | Interactive Teleport setup, VS Code/Cursor config, SSH config refresh, and node connection |
 | **AWS Secrets Manager** | Full secret lifecycle management—list, get, set, create, delete, diff, and audit |
+| **EC2 Power** | Interactive power controls: list, start, and stop instances (bring your AWS creds; use the SSO helper if needed) |
 | **Sealed Secrets** | Bulk-convert `*.plain.yaml` → `*.sealed.yaml` with bundled or custom public keys |
+| **AWS SSO Helper** | Writes SSO config with your Scicom defaults (or custom) and runs `aws sso login` |
 
 > *In Norse mythology, Heimdall was the watchman of the rainbow bridge Bifröst. This Heimdall guards your platform bridge—a single gate keeping Teleport access, AWS secrets, and Kubernetes sealed secrets in one protected place.*
 
@@ -54,6 +56,17 @@
 - **Multiple Output Formats** — JSON, table, or plain text
 - **AWS SSO Auto-Login** — Seamlessly handles expired credentials
 
+### EC2 Power Controls
+- **Interactive by Default** — `heimdall ec2` opens a menu (no flags required)
+- **List/Start/Stop** — Browse instances and start/stop with confirmations
+- **Bring Your Creds** — Expects an AWS profile; pair with the AWS SSO helper if you need setup/login
+- **Profile Flexibility** — Use default profile or a custom one (suggested: `scicom`)
+
+### AWS SSO Helper
+- **Guided Setup** — `heimdall aws-sso` walks you through `aws configure sso`, showing the values to paste (Scicom defaults: start URL + region)
+- **No Auto-Writes** — Avoids editing `~/.aws/config` directly; checks for profile conflicts before launching
+- **Profile Choice** — Use `default`, `scicom`, or any name you choose; the AWS CLI writes the config
+
 ### Sealed Secrets
 - **Bulk Sealing** — Convert all `*.plain.yaml` files at once
 - **Bundled Public Key** — Works out-of-the-box with included key
@@ -70,6 +83,7 @@ Heimdall runs without any dependencies, but individual features require their re
 |---------|-------------|-------------------|
 | Teleport | `tsh` | [Teleport Docs](https://goteleport.com/docs/installation/) |
 | Secrets Manager | `aws` (v2) | [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) |
+| EC2 Power | `aws` (v2) | [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) |
 | Sealed Secrets | `kubeseal` | [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets#installation) |
 
 > 💡 **Note:** If a required CLI is missing, Heimdall will display helpful guidance on how to install it.
@@ -158,6 +172,8 @@ $ heimdall
   ▸  Teleport
      Secret Manager
      Sealed Secret
+     EC2
+     Configure AWS AIES Scicom SSO
      Exit
 ```
 
@@ -169,6 +185,8 @@ heimdall --help
 heimdall teleport --help
 heimdall secret --help
 heimdall sealed-secret --help
+heimdall ec2 --help
+heimdall aws-sso --help
 ```
 
 ---
@@ -232,6 +250,25 @@ heimdall secret create secret --secret-id staging/api-keys --key token --value "
 # Compare two versions
 heimdall secret diff secret --secret-id prod/database
 ```
+
+### EC2 Power Commands
+
+| Command | Description |
+|---------|-------------|
+| `heimdall ec2` | Interactive EC2 menu (list/start/stop) |
+| `heimdall ec2 list` | List instances in the chosen profile/region |
+| `heimdall ec2 start` | Start stopped instances (interactive select) |
+| `heimdall ec2 stop` | Stop running instances (interactive select with confirm) |
+
+**Note:** EC2 flows expect an AWS profile. If you need to set up or log in via SSO, use the AWS SSO helper below first.
+
+### AWS SSO Helper
+
+| Command | Description |
+|---------|-------------|
+| `heimdall aws-sso` | Guided SSO setup: launches `aws configure sso` with values shown on screen |
+
+Defaults shown (editable): start URL `https://aies.awsapps.com/start`, region `ap-southeast-5`. Pick profile `default`, `scicom`, or any name that is not already in `~/.aws/config`.
 
 ### Sealed Secrets Commands
 

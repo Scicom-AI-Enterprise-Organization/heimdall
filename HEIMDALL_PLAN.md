@@ -76,12 +76,26 @@
 - Tooling: use `kubeseal` (or equivalent) with the supplied public key; surface a clear error if the binary is missing.
 - Help: examples for bulk sealing, force overwrite, and key override.
 
+## Phase 3: EC2 Power Wrapper + AWS SSO Helper
+- Goal: add `heimdall ec2` (name TBD) to list EC2 instances (id/name/state) and allow start/stop actions.
+- Prereqs: ensure `aws` CLI present; if missing, guide installation. Do **not** auto-bootstrap SSO inside EC2; instead offer a dedicated SSO setup command.
+- Dedicated SSO setup: `heimdall aws-sso` guides you through `aws configure sso` using defaults (start URL `https://aies.awsapps.com/start`, region `ap-southeast-5`) or custom values; it checks for profile conflicts and lets the AWS CLI write config.
+- Command UX:
+  - `heimdall ec2` (interactive menu for list/start/stop).
+  - `heimdall ec2 list [--profile p] [--region r]` (default region `ap-southeast-5`).
+  - `heimdall ec2 start <instance-id> [...]` and `heimdall ec2 stop <instance-id> [...]`, with interactive selection when no IDs passed and confirmation before stop.
+  - Optional filters for running/stopped lists to reduce choices (stretch).
+- Safety: confirm before stopping multiple instances; show expected cost-impact note when starting.
+- Output: concise table (id, name, state, type, az) with color for state; JSON option for scripting.
+- Help: examples for list/start/stop and reference to SSO setup command.
+
 ## Preflight checks for top-level commands
 - Teleport: ensure `tsh` is present before running teleport flows; if missing, print install guidance.
 - Secret Manager: ensure `aws` CLI is present before running secret flows; if missing, prompt to install AWS CLI v2.
 - Sealed secret: ensure `kubeseal` is present before sealing; if missing, instruct install and point to the public key location.
+- EC2: ensure `aws` CLI present and SSO configured; otherwise guide through SSO bootstrap, then proceed.
 
 ## Open Questions
 - Confirm target Go version (default to 1.23+); ok to upgrade Teleport code paths accordingly.
 - Any preferred image layout/tags or base image for ECR (distroless vs alpine vs scratch)?
-- Future top-level command naming (e.g., `sealed-secret`) and whether to reserve aliases now.
+- Future top-level command naming (e.g., `sealed-secret`/`ec2`) and whether to reserve aliases now.

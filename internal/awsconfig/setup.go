@@ -1,0 +1,125 @@
+package awsconfig
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/AlecAivazis/survey/v2"
+)
+
+const (
+	defaultRegion   = "ap-southeast-5"
+	defaultStartURL = "https://aies.awsapps.com/start"
+)
+
+// RunSetup guides the user to run "aws configure sso" with the right values.
+// It does not modify ~/.aws/config directly; it checks for profile conflicts and
+// then launches the AWS CLI wizard so the user can paste the provided values.
+func RunSetup() error {
+	if err := requireAWSCLI(); err != nil {
+		return err
+	}
+
+	profile, err := chooseProfile()
+	if err != nil {
+		return err
+	}
+
+	if err := ensureNoProfileConflict(profile); err != nil {
+		return err
+	}
+
+	values := ssoConfigDefaults()
+	useDefaults := true
+	if err := survey.AskOne(&survey.Confirm{Message: "Use default Scicom SSO settings?", Default: true}, &useDefaults); err != nil {
+		return err
+	}
+
+	if !useDefaults {
+		if err := survey.AskOne(&survey.Input{Message: "SSO start URL", Default: values.StartURL}, &values.StartURL); err != nil {
+			return err
+		}
+		if err := survey.AskOne(&survey.Input{Message: "SSO region", Default: values.Region}, &values.Region); err != nil {
+			return err
+		}
+	}
+
+	printInstructions(profile, values)
+
+	cmd := exec.Command("aws", "configure", "sso", "--profile", profile)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	cmd.Stdin = os.Stdin
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("aws configure sso failed: %w", err)
+	}
+
+	fmt.Printf("\nSSO setup complete for profile '%s'. You can now use Heimdall AWS commands with this profile.\n", profile)
+	return nil
+}
+
+func requireAWSCLI() error {
+	if _, err := exec.LookPath("aws"); err != nil {
+		return errors.New("aws CLI not found in PATH. Please install AWS CLI v2")
+	}
+	return nil
+}
+
+func chooseProfile() (string, error) {
+	options := []string{"Use default profile", "Use custom profile (suggested: scicom)"}
+	var choice string
+	if err := survey.AskOne(&survey.Select{Message: "Select AWS profile setup:", Options: options, Default: options[0]}, &choice); err != nil {
+		return "", err
+	}
+	if choice == options[0] {
+		return "default", nil
+	}
+
+	name := "scicom"
+	if err := survey.AskOne(&survey.Input{Message: "Profile name", Default: "scicom"}, &name); err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(name), nil
+}
+
+func ensureNoProfileConflict(profile string) error {
+	configPath := filepath.Join(os.Getenv("HOME"), ".aws", "config")
+	if _, err := os.Stat(configPath); err != nil {
+		return nil // no config yet
+	}
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return fmt.Errorf("failed to read aws config: %w", err)
+	}
+	needle := fmt.Sprintf("[profile %s]", profile)
+	if strings.Contains(string(data), needle) {
+		return fmt.Errorf("profile '%s' already exists in ~/.aws/config. Choose a different name to avoid conflicts", profile)
+	}
+	return nil
+}
+
+type ssoConfig struct {
+	Region   string
+	StartURL string
+}
+
+func ssoConfigDefaults() ssoConfig {
+	return ssoConfig{
+		Region:   defaultRegion,
+		StartURL: defaultStartURL,
+	}
+}
+
+func printInstructions(profile string, cfg ssoConfig) {
+	fmt.Println("\nYou will be prompted by 'aws configure sso'. Use these values:")
+	fmt.Printf("  Profile name: %s\n", profile)
+	fmt.Printf("  SSO start URL: %s\n", cfg.StartURL)
+	fmt.Printf("  SSO region: %s\n", cfg.Region)
+	fmt.Printf("  Default CLI region: %s\n", cfg.Region)
+	fmt.Printf("  Default output format: json\n")
+	fmt.Println("\nThen paste/enter these when prompted. Launching wizard now...\n")
+}
