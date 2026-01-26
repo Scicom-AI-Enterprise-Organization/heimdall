@@ -51,12 +51,6 @@ func RunSetup() error {
 	printInstructions(profile, values)
 
 	args := []string{"configure", "sso", "--profile", profile}
-	if v := strings.TrimSpace(values.StartURL); v != "" {
-		args = append(args, "--sso-start-url", v)
-	}
-	if v := strings.TrimSpace(values.Region); v != "" {
-		args = append(args, "--sso-region", v)
-	}
 
 	cmd := exec.Command("aws", args...)
 	cmd.Stdout = os.Stdout
@@ -129,5 +123,5 @@ func printInstructions(profile string, cfg ssoConfig) {
 	fmt.Printf("  SSO region: %s\n", cfg.Region)
 	fmt.Printf("  Default CLI region: %s\n", cfg.Region)
 	fmt.Printf("  Default output format: json\n")
-	fmt.Println("\nWe pass start URL and SSO region via flags; AWS CLI will still prompt for account and role. Launching wizard now...\n")
+	fmt.Println("\nPaste these values when prompted by 'aws configure sso'. Launching wizard now...\n")
 }
