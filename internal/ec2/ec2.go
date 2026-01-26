@@ -2,19 +2,18 @@ package ec2wrap
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"sort"
 	"strings"
 	"text/tabwriter"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
+
+	"heimdall/internal/awsconfig"
 )
 
 const (
@@ -383,11 +382,16 @@ func StopInstances(cfg aws.Config, ids []string) error {
 
 // loadConfigWithSSO ensures aws CLI exists, config is present, and SSO login is attempted if needed.
 func loadConfigWithSSO(opts Options) (aws.Config, string, error) {
-	if err := requireAWSCLI(); err != nil {
+	if err := awsconfig.RequireAWSCLI(); err != nil {
 		return aws.Config{}, "", err
 	}
 
-	profile, err := chooseProfile(opts.Profile)
+	profiles, err := awsconfig.ListProfiles()
+	if err != nil {
+		return aws.Config{}, "", err
+	}
+
+	profile, err := awsconfig.SelectProfile(opts.Profile, profiles)
 	if err != nil {
 		return aws.Config{}, "", err
 	}
@@ -397,22 +401,12 @@ func loadConfigWithSSO(opts Options) (aws.Config, string, error) {
 		region = defaultRegion
 	}
 
-	cfg, err := config.LoadDefaultConfig(context.Background(),
-		config.WithRegion(region),
-		config.WithSharedConfigProfile(profile),
-	)
+	cfg, err := awsconfig.EnsureConfig(context.Background(), profile, region)
 	if err != nil {
-		return aws.Config{}, "", fmt.Errorf("failed to load AWS config (profile=%s). Run 'heimdall aws-sso' to configure SSO: %w", profile, err)
+		return aws.Config{}, "", err
 	}
 
 	return cfg, profile, nil
-}
-
-func requireAWSCLI() error {
-	if _, err := exec.LookPath("aws"); err != nil {
-		return errors.New("aws CLI not found in PATH. Please install AWS CLI v2")
-	}
-	return nil
 }
 
 func chooseProfile(current string) (string, error) {

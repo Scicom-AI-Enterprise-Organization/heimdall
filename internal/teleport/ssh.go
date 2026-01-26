@@ -13,11 +13,37 @@ func sshToNode() error {
 	fmt.Println("\n=== Teleport SSH ===")
 	fmt.Println()
 
-	// Check if logged in
+	// Check if logged in; if not, offer to run setup interactively.
 	if !isTeleportLoggedIn() {
 		fmt.Println("You are not logged in to Teleport")
-		fmt.Println("Please run 'Teleport Setup' first")
-		return fmt.Errorf("not logged in to Teleport")
+
+		options := []string{
+			"Run Teleport Setup (GitHub SSO)",
+			"Run Teleport Setup (Local Account)",
+			"Cancel",
+		}
+		var choice string
+		prompt := &survey.Select{Message: "Choose a setup option:", Options: options}
+		if err := survey.AskOne(prompt, &choice); err != nil {
+			return fmt.Errorf("login cancelled")
+		}
+
+		switch choice {
+		case options[0]:
+			if err := setupTeleportGitHub(); err != nil {
+				return err
+			}
+		case options[1]:
+			if err := setupTeleportLocal(); err != nil {
+				return err
+			}
+		case options[2]:
+			return fmt.Errorf("login cancelled")
+		}
+
+		if !isTeleportLoggedIn() {
+			return fmt.Errorf("login failed; rerun teleport setup")
+		}
 	}
 
 	// Get list of nodes

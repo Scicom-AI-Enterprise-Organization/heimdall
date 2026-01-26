@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/cloudtrail"
 	cttypes "github.com/aws/aws-sdk-go-v2/service/cloudtrail/types"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
@@ -23,6 +22,8 @@ import (
 	smt "github.com/aws/aws-sdk-go-v2/service/secretsmanager/types"
 	"github.com/aws/aws-sdk-go-v2/service/sts"
 	"github.com/manifoldco/promptui"
+
+	"heimdall/internal/awsconfig"
 )
 
 // Run executes the secret-manager CLI logic using the provided args slice.
@@ -880,49 +881,18 @@ func fatal(err error) error {
 // ensureCredentials loads AWS config and validates with STS GetCallerIdentity.
 // If credentials are missing/expired (e.g., SSO), it will run 'aws sso login' automatically and retry.
 func ensureCredentials(ctx context.Context, profile, region string) (aws.Config, error) {
-	load := func() (aws.Config, error) {
-		opts := []func(*config.LoadOptions) error{}
-		if profile != "" {
-			opts = append(opts, config.WithSharedConfigProfile(profile))
-		}
-		if region != "" {
-			opts = append(opts, config.WithRegion(region))
-		}
-		return config.LoadDefaultConfig(ctx, opts...)
+	profiles, err := awsconfig.ListProfiles()
+	if err != nil {
+		return aws.Config{}, err
+	}
+	profile, err = awsconfig.SelectProfile(profile, profiles)
+	if err != nil {
+		return aws.Config{}, err
 	}
 
-	cfg, err := load()
+	cfg, err := awsconfig.EnsureConfig(ctx, profile, region)
 	if err != nil {
-		// If loading failed, try SSO login then retry
-		if err2 := runSSOLogin(ctx, profile); err2 != nil {
-			return aws.Config{}, fmt.Errorf("load config failed: %w; SSO login also failed: %v", err, err2)
-		}
-		cfg, err = load()
-		if err != nil {
-			return aws.Config{}, fmt.Errorf("load config after SSO login failed: %w", err)
-		}
-	}
-
-	// Validate credentials
-	stsClient := sts.NewFromConfig(cfg)
-	_, err = stsClient.GetCallerIdentity(ctx, &sts.GetCallerIdentityInput{})
-	if err == nil {
-		return cfg, nil
-	}
-
-	// Attempt SSO login then retry once
-	if err2 := runSSOLogin(ctx, profile); err2 != nil {
-		return aws.Config{}, fmt.Errorf("credentials validation failed: %w; SSO login failed: %v", err, err2)
-	}
-	cfg, err = load()
-	if err != nil {
-		return aws.Config{}, fmt.Errorf("reload config after SSO login failed: %w", err)
-	}
-	// Recreate STS client with refreshed config
-	stsClient = sts.NewFromConfig(cfg)
-	_, err = stsClient.GetCallerIdentity(ctx, &sts.GetCallerIdentityInput{})
-	if err != nil {
-		return aws.Config{}, fmt.Errorf("credentials still invalid after SSO login: %w", err)
+		return aws.Config{}, err
 	}
 	return cfg, nil
 }

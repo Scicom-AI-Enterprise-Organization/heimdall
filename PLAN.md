@@ -54,3 +54,5 @@ sso_region = ap-southeast-5
 sso_registration_scopes = sso:account:access
 
 Personally, I like to use this as my default profile so I don't need to provide --profile whenever I use aws cli. My this tool, please let user choose whether to use this a default profile, or use their own. Suggest a profile named "scicom" if people want to use their own, or input their own profile name.
+
+# Phase 4 Plan
