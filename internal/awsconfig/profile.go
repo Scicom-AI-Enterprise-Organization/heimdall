@@ -19,17 +19,35 @@ func ListProfiles() ([]string, error) {
 	}
 
 	profiles := []string{}
+	seen := make(map[string]bool)
 	scanner := bufio.NewScanner(strings.NewReader(string(data)))
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
-			name := strings.TrimSuffix(strings.TrimPrefix(line, "["), "]")
-			name = strings.TrimSpace(strings.TrimPrefix(name, "profile "))
-			if name == "" {
-				continue
-			}
-			profiles = append(profiles, name)
+		if !strings.HasPrefix(line, "[") || !strings.HasSuffix(line, "]") {
+			continue
 		}
+		name := strings.TrimSuffix(strings.TrimPrefix(line, "["), "]")
+		name = strings.TrimSpace(name)
+
+		// Skip session blocks
+		if strings.HasPrefix(name, "sso-session ") {
+			continue
+		}
+		if name == "sso-session" {
+			continue
+		}
+
+		// Profiles may be written as "profile foo" or "default"
+		name = strings.TrimPrefix(name, "profile ")
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		profiles = append(profiles, name)
 	}
 
 	if len(profiles) == 0 {
