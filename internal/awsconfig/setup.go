@@ -48,11 +48,13 @@ func RunSetup() error {
 		}
 	}
 
+	if err := writeProfileBlock(profile, values); err != nil {
+		return err
+	}
+
 	printInstructions(profile, values)
 
-	args := []string{"configure", "sso", "--profile", profile}
-
-	cmd := exec.Command("aws", args...)
+	cmd := exec.Command("aws", "configure", "sso", "--profile", profile)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
@@ -97,10 +99,32 @@ func ensureNoProfileConflict(profile string) error {
 	if err != nil {
 		return fmt.Errorf("failed to read aws config: %w", err)
 	}
-	needle := fmt.Sprintf("[profile %s]", profile)
-	if strings.Contains(string(data), needle) {
+	next := fmt.Sprintf("[profile %s]", profile)
+	if strings.Contains(string(data), next) {
 		return fmt.Errorf("profile '%s' already exists in ~/.aws/config. Choose a different name to avoid conflicts", profile)
 	}
+	return nil
+}
+
+func writeProfileBlock(profile string, cfg ssoConfig) error {
+	configPath := filepath.Join(os.Getenv("HOME"), ".aws", "config")
+	if err := os.MkdirAll(filepath.Dir(configPath), 0700); err != nil {
+		return fmt.Errorf("failed to create ~/.aws directory: %w", err)
+	}
+
+	session := profile
+	block := fmt.Sprintf("\n[profile %s]\nsso_session = %s\nregion = %s\noutput = json\n\n[sso-session %s]\nsso_start_url = %s\nsso_region = %s\nsso_registration_scopes = sso:account:access\n\n", profile, session, cfg.Region, session, cfg.StartURL, cfg.Region)
+
+	f, err := os.OpenFile(configPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
+	if err != nil {
+		return fmt.Errorf("failed to open aws config: %w", err)
+	}
+	defer f.Close()
+
+	if _, err := f.WriteString(block); err != nil {
+		return fmt.Errorf("failed to write aws config: %w", err)
+	}
+
 	return nil
 }
 
