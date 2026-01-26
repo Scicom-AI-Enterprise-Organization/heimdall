@@ -39,6 +39,9 @@ func RunSetup() error {
 
 	values := ssoConfigDefaults()
 
+	if err := ensureProfileBlock(profile, values); err != nil {
+		return err
+	}
 	if err := ensureSessionBlock(profile, values); err != nil {
 		return err
 	}
@@ -82,7 +85,42 @@ func chooseProfile() (string, error) {
 }
 
 func ensureNoProfileConflict(profile string) error {
-	// We no longer treat existing profiles as fatal; aws configure sso can update them.
+	// Allow existing profiles; we append only if missing.
+	return nil
+}
+
+// ensureProfileBlock writes a profile block if it doesn't exist.
+func ensureProfileBlock(profile string, cfg ssoConfig) error {
+	configPath := filepath.Join(os.Getenv("HOME"), ".aws", "config")
+	if err := os.MkdirAll(filepath.Dir(configPath), 0700); err != nil {
+		return fmt.Errorf("failed to create ~/.aws directory: %w", err)
+	}
+
+	header := ""
+	if profile == "default" {
+		header = "[default]"
+	} else {
+		header = fmt.Sprintf("[profile %s]", profile)
+	}
+
+	profileBlock := fmt.Sprintf("\n%s\nsso_session = %s\nregion = %s\noutput = json\n\n", header, profile, cfg.Region)
+
+	if data, err := os.ReadFile(configPath); err == nil {
+		if strings.Contains(string(data), header) {
+			return nil
+		}
+	}
+
+	f, err := os.OpenFile(configPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
+	if err != nil {
+		return fmt.Errorf("failed to open aws config: %w", err)
+	}
+	defer f.Close()
+
+	if _, err := f.WriteString(profileBlock); err != nil {
+		return fmt.Errorf("failed to write aws config: %w", err)
+	}
+
 	return nil
 }
 
