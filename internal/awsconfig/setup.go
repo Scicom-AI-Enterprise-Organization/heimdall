@@ -24,9 +24,13 @@ func RunSetup() error {
 		return err
 	}
 
-	profile, err := chooseProfile()
-	if err != nil {
+	profile := "default"
+	if err := survey.AskOne(&survey.Input{Message: "Profile name", Default: "default"}, &profile); err != nil {
 		return err
+	}
+	profile = strings.TrimSpace(profile)
+	if profile == "" {
+		profile = "default"
 	}
 
 	if err := ensureNoProfileConflict(profile); err != nil {
@@ -34,19 +38,6 @@ func RunSetup() error {
 	}
 
 	values := ssoConfigDefaults()
-	useDefaults := true
-	if err := survey.AskOne(&survey.Confirm{Message: "Use default Scicom SSO settings?", Default: true}, &useDefaults); err != nil {
-		return err
-	}
-
-	if !useDefaults {
-		if err := survey.AskOne(&survey.Input{Message: "SSO start URL", Default: values.StartURL}, &values.StartURL); err != nil {
-			return err
-		}
-		if err := survey.AskOne(&survey.Input{Message: "SSO region", Default: values.Region}, &values.Region); err != nil {
-			return err
-		}
-	}
 
 	if err := writeProfileBlock(profile, values); err != nil {
 		return err
@@ -147,5 +138,5 @@ func printInstructions(profile string, cfg ssoConfig) {
 	fmt.Printf("  SSO region: %s\n", cfg.Region)
 	fmt.Printf("  Default CLI region: %s\n", cfg.Region)
 	fmt.Printf("  Default output format: json\n")
-	fmt.Println("\nPaste these values when prompted by 'aws configure sso'. Launching wizard now...\n")
+	fmt.Println("\nWe pre-populated start URL and region in ~/.aws/config; finish the wizard for account/role. Launching now...\n")
 }
