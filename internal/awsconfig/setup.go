@@ -39,7 +39,7 @@ func RunSetup() error {
 
 	values := ssoConfigDefaults()
 
-	if err := writeProfileBlock(profile, values); err != nil {
+	if err := ensureSessionBlock(profile, values); err != nil {
 		return err
 	}
 
@@ -82,29 +82,26 @@ func chooseProfile() (string, error) {
 }
 
 func ensureNoProfileConflict(profile string) error {
-	configPath := filepath.Join(os.Getenv("HOME"), ".aws", "config")
-	if _, err := os.Stat(configPath); err != nil {
-		return nil // no config yet
-	}
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		return fmt.Errorf("failed to read aws config: %w", err)
-	}
-	next := fmt.Sprintf("[profile %s]", profile)
-	if strings.Contains(string(data), next) {
-		return fmt.Errorf("profile '%s' already exists in ~/.aws/config. Choose a different name to avoid conflicts", profile)
-	}
+	// We no longer treat existing profiles as fatal; aws configure sso can update them.
 	return nil
 }
 
-func writeProfileBlock(profile string, cfg ssoConfig) error {
+// ensureSessionBlock writes an sso-session block with start URL/region if missing.
+func ensureSessionBlock(profile string, cfg ssoConfig) error {
 	configPath := filepath.Join(os.Getenv("HOME"), ".aws", "config")
 	if err := os.MkdirAll(filepath.Dir(configPath), 0700); err != nil {
 		return fmt.Errorf("failed to create ~/.aws directory: %w", err)
 	}
 
 	session := profile
-	block := fmt.Sprintf("\n[profile %s]\nsso_session = %s\nregion = %s\noutput = json\n\n[sso-session %s]\nsso_start_url = %s\nsso_region = %s\nsso_registration_scopes = sso:account:access\n\n", profile, session, cfg.Region, session, cfg.StartURL, cfg.Region)
+	block := fmt.Sprintf("\n[sso-session %s]\nsso_start_url = %s\nsso_region = %s\nsso_registration_scopes = sso:account:access\n\n", session, cfg.StartURL, cfg.Region)
+
+	// If session already present, do nothing.
+	if data, err := os.ReadFile(configPath); err == nil {
+		if strings.Contains(string(data), fmt.Sprintf("[sso-session %s]", session)) {
+			return nil
+		}
+	}
 
 	f, err := os.OpenFile(configPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
