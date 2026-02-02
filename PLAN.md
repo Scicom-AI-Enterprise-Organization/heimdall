@@ -56,3 +56,6 @@ sso_registration_scopes = sso:account:access
 Personally, I like to use this as my default profile so I don't need to provide --profile whenever I use aws cli. My this tool, please let user choose whether to use this a default profile, or use their own. Suggest a profile named "scicom" if people want to use their own, or input their own profile name.
 
 # Phase 4 Plan
+I need you to add more functionality in Sealed secret.
+First, you need to create a submenu, called Seal, which is the current functionality of top level Sealed Secret option.
+Second,

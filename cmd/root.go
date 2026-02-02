@@ -10,6 +10,7 @@ import (
 	"heimdall/internal/awsconfig"
 	ec2wrap "heimdall/internal/ec2"
 	"heimdall/internal/secret"
+	"heimdall/internal/status"
 	"heimdall/internal/teleport"
 )
 
@@ -23,6 +24,7 @@ var rootCmd = &cobra.Command{
 
 // Execute runs the root command.
 func Execute() error {
+	status.PrintAuthStatus()
 	return rootCmd.Execute()
 }
 
