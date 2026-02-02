@@ -81,7 +81,34 @@ This guide is for coding agents working in the **heimdall** Go repo. Follow thes
 - Use `go test ./...` before committing when you add logic.
 - For single failing test rerun: `go test ./... -run TestName -count=1`.
 
-## Git hygiene
+## Git Hygiene
+
+### Commit Message Convention
+
+All commits **MUST** follow [Conventional Commits](https://www.conventionalcommits.org/) format:
+
+```
+<type>(<scope>): <description>
+```
+
+**Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`
+
+**Scopes:** `teleport`, `secret`, `sealed`, `ec2`, `aws-sso`, `cli`, `docs`
+
+**Examples:**
+```bash
+feat(ec2): add instance filtering by tag
+fix(sealed): handle missing public key gracefully
+docs(readme): update installation instructions
+refactor(teleport): simplify SSH config generation
+chore(deps): update cobra to v1.8.0
+```
+
+### Important Notes
+- **DO NOT** add `Co-authored-by:` trailers to commits
+- **DO NOT** add co-author attribution in PR descriptions
+
+###
 - Don’t commit build outputs (`bin/`), editor swap files, or local configs.
 - Keep commits scoped and descriptive; prefer not to mix formatting-only changes with logic when possible.
 
