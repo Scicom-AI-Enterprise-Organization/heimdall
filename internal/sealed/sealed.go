@@ -89,8 +89,15 @@ func Run(_ any, opts Options) error {
 		sealedPath := destinationPath(plain, opts.OutputDir)
 		if !opts.Force {
 			if _, err := os.Stat(sealedPath); err == nil {
-				fmt.Printf("Skipping %s (exists). Use --force to overwrite.\n", sealedPath)
-				continue
+				overwrite := false
+				prompt := &survey.Confirm{Message: fmt.Sprintf("%s already exists. Overwrite?", sealedPath)}
+				if err := survey.AskOne(prompt, &overwrite); err != nil {
+					return fmt.Errorf("prompt cancelled: %w", err)
+				}
+				if !overwrite {
+					fmt.Printf("Skipping %s\n", sealedPath)
+					continue
+				}
 			}
 		}
 
